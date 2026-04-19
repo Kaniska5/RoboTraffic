@@ -36,7 +36,7 @@ import heapq
 import math
 from typing import Dict, List, Optional, Tuple
 
-from models.graph import ADJACENCY, BLOCKED_NODES, NODES, get_lane
+from models.graph import ADJACENCY, BLOCKED_NODES, CLOSED_LANES, NODES, get_lane
 from models.lane import Lane
 from models.robot import Robot
 
@@ -153,10 +153,10 @@ def astar(
     if goal in BLOCKED_NODES:
         return None
 
-    # ── Open set: (f_cost, g_hops, node_id) ──────────────────────────────────
+    # ── Open set: (f_cost, g_cost, g_hops, node_id) ──────────────────────────────────
     # g_hops is used as a tie-breaker: fewer hops wins when f costs are equal.
-    open_heap: List[Tuple[float, int, int]] = []
-    heapq.heappush(open_heap, (heuristic(start, goal), 0, start))
+    open_heap: List[Tuple[float, float, int, int]] = []
+    heapq.heappush(open_heap, (heuristic(start, goal), 0.0, 0, start))
 
     # Best known g-cost to reach each node
     g_cost: Dict[int, float] = {start: 0.0}
@@ -166,7 +166,7 @@ def astar(
     came_from: Dict[int, int] = {}
 
     while open_heap:
-        f, hops, current = heapq.heappop(open_heap)
+        f, g_popped, hops, current = heapq.heappop(open_heap)
 
         # ── Goal reached — reconstruct path ───────────────────────────────────
         if current == goal:
@@ -180,7 +180,7 @@ def astar(
             return path
 
         # Skip stale heap entries (a better path to `current` was already found)
-        if g_cost.get(current, math.inf) < f - heuristic(current, goal):
+        if g_popped > g_cost.get(current, math.inf):
             continue
 
         # ── Expand neighbours ─────────────────────────────────────────────────
@@ -189,6 +189,10 @@ def astar(
 
             # Skip nodes that are temporarily blocked by fault simulation
             if neighbour in BLOCKED_NODES:
+                continue
+
+            # Feature 2: Skip lanes that are temporarily closed
+            if lane.id in CLOSED_LANES:
                 continue
 
             # Pre-compute predictive congestion surcharge for this lane
@@ -206,7 +210,7 @@ def astar(
 
                 f_new = new_g + heuristic(neighbour, goal)
                 # TIE-BREAKING: store hops so equal-f nodes prefer fewer hops
-                heapq.heappush(open_heap, (f_new, new_hops, neighbour))
+                heapq.heappush(open_heap, (f_new, new_g, new_hops, neighbour))
 
     # No path found
     return None

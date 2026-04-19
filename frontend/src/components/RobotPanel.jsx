@@ -64,6 +64,23 @@ function RobotCard({ robot, selected, onSelect }) {
         <span className="battery-text">{robot.battery.toFixed(0)}%</span>
       </div>
 
+      {/* Feature 1: Efficiency display */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
+        <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>⚙</span>
+        <span style={{
+          fontSize: 11,
+          fontFamily: 'var(--font-mono)',
+          fontWeight: 600,
+          color: (robot.efficiency ?? 1) >= 0.8
+            ? 'var(--accent-green)'
+            : (robot.efficiency ?? 1) >= 0.6
+              ? 'var(--accent-yellow)'
+              : 'var(--accent-red)',
+        }}>
+          {((robot.efficiency ?? 1) * 100).toFixed(0)}% eff
+        </span>
+      </div>
+
       <div className="robot-card-bottom">
         <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
           wait:{robot.wait_ticks} dist:{robot.total_distance.toFixed(0)}m

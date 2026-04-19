@@ -146,6 +146,30 @@ async def get_metrics():
     return state["metrics"]
 
 
+# Feature 2: Dynamic lane closure
+class LaneCloseBody(BaseModel):
+    duration: int = 50
+
+
+@app.post("/api/lane/{lane_id}/close")
+async def close_lane(lane_id: int, body: LaneCloseBody = LaneCloseBody()):
+    success = engine.close_lane(lane_id, body.duration)
+    if success:
+        return {"status": "closed", "lane_id": lane_id, "duration": body.duration}
+    return {"status": "error", "detail": f"Lane {lane_id} not found"}
+
+
+# Feature 3: Replay endpoints
+@app.get("/api/replay/length")
+async def replay_length():
+    return {"length": engine.get_replay_length()}
+
+
+@app.get("/api/replay/frame/{index}")
+async def replay_frame(index: int):
+    return engine.get_replay_frame(index)
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # WebSocket
 # ──────────────────────────────────────────────────────────────────────────────

@@ -4,6 +4,7 @@ Lane dataclass representing a directed edge in the warehouse graph.
 
 Each lane is a physical corridor a robot traverses between two waypoints.
 State machine: free ↔ reserved → occupied → free
+               free → closed → free  (Feature 2: dynamic lane closures)
 """
 
 from dataclasses import dataclass, field

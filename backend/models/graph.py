@@ -43,6 +43,9 @@ def _euclidean(a: int, b: int) -> float:
 # Maps node_id → remaining blocked ticks
 BLOCKED_NODES: Dict[int, int] = {}
 
+# ── Closed lanes (Feature 2: dynamic lane closures) ───────────────────────────
+# Maps lane_id → remaining closed ticks
+CLOSED_LANES: Dict[int, int] = {}
 
 # ── Lane definitions ──────────────────────────────────────────────────────────
 # Each tuple:
@@ -90,7 +93,6 @@ _LANE_SPECS = [
 
     # ── Col 1  (1-6-11-16) ──────────────────────────────────────────────────
     (1,  6,  "bi",  "normal",      1.0),
-    (6,  1,  "uni", "normal",      1.0),   # ★ one-way upward duplicate (uni override)
     (6,  11, "bi",  "intersection", 0.8),
     (11, 16, "bi",  "normal",      1.0),
 
@@ -200,3 +202,4 @@ def reset_graph() -> None:
         lane.waiting_queue.clear()
 
     BLOCKED_NODES.clear()
+    CLOSED_LANES.clear()

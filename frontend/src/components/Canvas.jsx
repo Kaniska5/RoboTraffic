@@ -22,6 +22,7 @@ import { interpolateRobotPosition } from '../utils/interpolate.js'
 const CANVAS_W = 5 * 150      // 750
 const CANVAS_H = 4 * 150      // 600
 const SCALE    = 1            // set to 1.5 for HiDPI screens if needed
+const API      = 'http://localhost:8000'   // Feature 2: for lane close POST
 
 // Congestion → colour mapping
 function laneColor(score) {
@@ -90,7 +91,9 @@ export default function Canvas({ simState, selectedRobotId, onRobotClick }) {
       const to   = nodeMap[lane.to_node]
       if (!from || !to) return
 
-      const color = laneColor(lane.congestion_score)
+      // Feature 2: closed lanes rendered in dark gray
+      const isClosed = lane.closed === true
+      const color = isClosed ? '#374151' : laneColor(lane.congestion_score)
       const width = lane.capacity === 1 ? 2 : 4
 
       // Offset bi-directional lanes slightly to separate the two directions
@@ -107,16 +110,37 @@ export default function Canvas({ simState, selectedRobotId, onRobotClick }) {
       ctx.save()
       ctx.strokeStyle = color
       ctx.lineWidth   = width
-      ctx.globalAlpha = lane.is_bottleneck ? 1.0 : 0.75
+      ctx.globalAlpha = isClosed ? 0.5 : (lane.is_bottleneck ? 1.0 : 0.75)
       ctx.shadowColor = color
       ctx.shadowBlur  = lane.is_bottleneck ? 8 : 2
       ctx.lineCap = 'round'
+
+      if (isClosed) {
+        ctx.setLineDash([4, 4])
+      }
 
       ctx.beginPath()
       ctx.moveTo(from.x + dx, from.y + dy)
       ctx.lineTo(to.x + dx, to.y + dy)
       ctx.stroke()
       ctx.restore()
+
+      // Feature 2: Draw X marker on closed lanes
+      if (isClosed) {
+        const mx = (from.x + dx + to.x + dx) / 2
+        const my = (from.y + dy + to.y + dy) / 2
+        ctx.save()
+        ctx.strokeStyle = '#ef4444'
+        ctx.lineWidth = 2
+        ctx.globalAlpha = 0.9
+        ctx.beginPath()
+        ctx.moveTo(mx - 5, my - 5)
+        ctx.lineTo(mx + 5, my + 5)
+        ctx.moveTo(mx + 5, my - 5)
+        ctx.lineTo(mx - 5, my + 5)
+        ctx.stroke()
+        ctx.restore()
+      }
 
       // ── 3. Directional arrows for uni lanes ─────────────────────────────────
       if (lane.direction === 'uni') {
@@ -255,7 +279,43 @@ export default function Canvas({ simState, selectedRobotId, onRobotClick }) {
         break
       }
     }
-    onRobotClick(hit)   // null clears selection
+
+    if (hit) {
+      onRobotClick(hit)
+      return
+    }
+
+    // Feature 2: If no robot was hit, check for lane click
+    let hitLane = null
+    for (const lane of simState.lanes) {
+      const from = nodeMap[lane.from_node]
+      const to   = nodeMap[lane.to_node]
+      if (!from || !to) continue
+      // Point-to-segment distance
+      const lx = to.x - from.x
+      const ly = to.y - from.y
+      const len2 = lx * lx + ly * ly
+      if (len2 === 0) continue
+      let t = ((mx - from.x) * lx + (my - from.y) * ly) / len2
+      t = Math.max(0, Math.min(1, t))
+      const projX = from.x + t * lx
+      const projY = from.y + t * ly
+      const dist = Math.sqrt((mx - projX) ** 2 + (my - projY) ** 2)
+      if (dist <= 8) {
+        hitLane = lane.id
+        break
+      }
+    }
+
+    if (hitLane !== null) {
+      fetch(`${API}/api/lane/${hitLane}/close`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ duration: 50 }),
+      }).catch(() => {})
+    } else {
+      onRobotClick(null)   // null clears selection
+    }
   }, [simState, onRobotClick])
 
   return (
@@ -267,6 +327,14 @@ export default function Canvas({ simState, selectedRobotId, onRobotClick }) {
         style={{ width: CANVAS_W, height: CANVAS_H, cursor: 'crosshair' }}
         onClick={handleClick}
       />
+      {/* Feature 2: Lane click tooltip */}
+      <div style={{
+        position: 'absolute', bottom: 6, right: 10,
+        fontSize: 10, color: 'rgba(148,186,255,0.5)',
+        fontFamily: 'var(--font-mono)', pointerEvents: 'none',
+      }}>
+        Click a lane to close it
+      </div>
     </div>
   )
 }

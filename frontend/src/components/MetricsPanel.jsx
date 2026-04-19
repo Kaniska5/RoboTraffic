@@ -48,6 +48,17 @@ export default function MetricsPanel({ metrics, robots }) {
               {stateCounts.waiting}
             </div>
           </div>
+          {/* Feature 1: System average efficiency */}
+          <div className="metric-card">
+            <div className="metric-label">Avg Efficiency</div>
+            <div className={`metric-value ${
+              (metrics.avg_efficiency ?? 1) >= 0.8 ? 'accent-green'
+                : (metrics.avg_efficiency ?? 1) >= 0.6 ? 'accent-yellow'
+                : 'accent-red'
+            }`}>
+              {((metrics.avg_efficiency ?? 1) * 100).toFixed(0)}%
+            </div>
+          </div>
         </div>
 
         {/* Bottleneck lanes */}

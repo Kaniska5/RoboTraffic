@@ -39,8 +39,13 @@ class Robot:
     wait_ticks: int = 0                # consecutive ticks spent waiting
     total_distance: float = 0.0        # cumulative distance travelled
 
+    # ── efficiency tracking ───────────────────────────────────────────────────
+    optimal_distance: float = 0.0      # shortest-path distance at initial planning
+    efficiency: float = 1.0            # min(1.0, optimal_distance / total_distance)
+
     # ── failure / stop bookkeeping ────────────────────────────────────────────
     stopped_ticks: int = 0             # ticks remaining in "stopped" state
+    failed_permanently: bool = False   # Bug 7: Do not auto-recover if True
 
     def to_dict(self) -> dict:
         """Serialise to JSON-friendly dict for WebSocket broadcast."""
@@ -57,4 +62,7 @@ class Robot:
             "wait_ticks": self.wait_ticks,
             "total_distance": round(self.total_distance, 2),
             "current_lane_id": self.current_lane_id,
+            "optimal_distance": round(self.optimal_distance, 2),
+            "efficiency": round(self.efficiency, 4),
+            "failed_permanently": self.failed_permanently,
         }
