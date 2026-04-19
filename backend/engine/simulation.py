@@ -180,7 +180,8 @@ class SimulationEngine:
             return
 
         # Advance position along lane
-        advance = robot.speed / max(lane.length, 0.1)
+        effective_speed = min(robot.speed, lane.speed_limit)
+        advance = effective_speed / max(lane.length, 0.1)
         robot.progress = min(robot.progress + advance, 1.0)
 
         # Battery drain (proportional to distance covered)

@@ -120,17 +120,12 @@ class ReservationManager:
             lane.waiting_queue.remove(robot_id)
 
     def on_exit(self, robot_id: str, lane_id: int) -> None:
-        """
-        Called when a robot physically exits a lane.
-        Decrements occupancy; if empty → free the lane.
-        """
         lane = self._lanes.get(lane_id)
         if lane is None:
             return
-        if lane.reserved_by == robot_id:
-            lane.reserved_by = None
         lane.current_occupancy = max(0, lane.current_occupancy - 1)
         if lane.current_occupancy == 0:
+            lane.reserved_by = None
             lane.state = "free"
 
     def release_all(self, robot_id: str) -> None:
@@ -150,21 +145,19 @@ class ReservationManager:
 
     # Robot priority registry — populated by the SimulationEngine at init time
     _robot_priorities: Dict[str, str] = {}
+    _robot_states: Dict[str, object] = {}
 
     @classmethod
     def register_priorities(cls, robots) -> None:
-        """Register robot priorities so the manager can evaluate preemption."""
         cls._robot_priorities = {r.id: r.priority for r in robots}
+        cls._robot_states = {r.id: r for r in robots}
 
     def _get_robot_priority(self, robot_id: str) -> str:
         return self._robot_priorities.get(robot_id, "normal")
 
     def _notify_preempted(self, robot_id: str, lane: Lane) -> None:
-        """
-        Mark the evicted robot as 'waiting' so it re-attempts acquisition
-        on the next tick.  We update the priority registry indirectly via
-        SimulationEngine — here we only adjust the lane.
-        """
-        # The SimulationEngine will detect that reserved_by changed and
-        # set the displaced robot back to 'waiting' on the next tick.
-        pass  # SimulationEngine handles robot state; reservation is cleared above
+        robot = self._robot_states.get(robot_id)
+        if robot is not None:
+            robot.state = "waiting"
+            robot.next_node = None
+            robot.progress = 0.0
