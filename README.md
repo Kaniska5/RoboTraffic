@@ -1,4 +1,4 @@
-# 🏭 RoboTraffic — Lane-Aware Multi-Robot Traffic Control System
+#  RoboTraffic — Lane-Aware Multi-Robot Traffic Control System
 
 A real-time warehouse robot traffic management system implementing:
 - **A\* path planning** with congestion-aware, energy-aware cost functions
@@ -9,7 +9,7 @@ A real-time warehouse robot traffic management system implementing:
 
 ---
 
-## 🗂 Project Structure
+##  Project Structure
 
 ```
 backend/
@@ -48,7 +48,7 @@ frontend/
 
 ---
 
-## 🚀 Running the Backend
+##  Running the Backend
 
 ```bash
 cd backend
@@ -63,7 +63,7 @@ Backend will be available at: **http://localhost:8000**
 
 ---
 
-## 🖥 Running the Frontend
+##  Running the Frontend
 
 ```bash
 cd frontend
@@ -77,7 +77,7 @@ Frontend will be available at: **http://localhost:5173**
 
 ---
 
-## 🤖 Demo Scenario
+##  Demo Scenario
 
 On startup (no manual trigger required):
 
@@ -98,7 +98,7 @@ Robots converge toward the grid centre immediately, causing **reservation confli
 
 ---
 
-## 🎮 Interacting with the UI
+##  Interacting with the UI
 
 | Action | How |
 |--------|-----|
@@ -110,7 +110,7 @@ Robots converge toward the grid centre immediately, causing **reservation confli
 
 ---
 
-## 📡 REST API Reference
+##  REST API Reference
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -126,7 +126,7 @@ Robots converge toward the grid centre immediately, causing **reservation confli
 
 ---
 
-## ⚙️ A\* Cost Function
+##  A\* Cost Function
 
 ```
 g(edge) = edge.length
@@ -140,7 +140,7 @@ Energy-aware:   if battery < 20%, multiply edge.length × 1.5
 
 ---
 
-## 🔒 Lane Types
+##  Lane Types
 
 | Type | Capacity | Safety Penalty |
 |------|----------|----------------|
@@ -151,7 +151,7 @@ Energy-aware:   if battery < 20%, multiply edge.length × 1.5
 
 ---
 
-## 🔴 Deadlock Resolution
+##  Deadlock Resolution
 
 1. **Identify** cycle in the Wait-For Graph (DFS every 10 ticks)
 2. **Select victim**: lowest priority robot in cycle; tie → highest wait_ticks
